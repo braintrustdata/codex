@@ -528,7 +528,7 @@ strum_macros = "0.28.0"
 supports-color = "3.0.2"
 sys-locale = "0.3.2"
 system-configuration = "0.7"
-tar = { version = "=0.4.45", default-features = false }
+tar = { version = "=0.4.46", default-features = false }
 tempfile = "3.23.0"
 test-log = "0.2.19"
 textwrap = "0.16.2"
@@ -679,6 +679,7 @@ inherits = "test"
 opt-level = 0
 
 [patch.crates-io]
+starlark = { path = "../third_party/starlark" }
 # Uncomment to debug local changes.
 # ratatui = { path = "../../ratatui" }
 crossterm = { git = "https://github.com/openai-oss-forks/crossterm", rev = "37ca4a27a9424ec5dbe6451f48c339d7b45f8d63" }
