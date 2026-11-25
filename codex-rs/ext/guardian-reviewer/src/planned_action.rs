@@ -47,6 +47,7 @@ pub fn build_guardian_planned_action(
             )?);
         }
         GuardianApprovalRequest::ExecCommand { .. }
+        | GuardianApprovalRequest::DynamicToolCall { .. }
         | GuardianApprovalRequest::ApplyPatch { .. }
         | GuardianApprovalRequest::RequestPermissions { .. } => PlannedActionKind::Command {
             json: format_guardian_action_pretty(request)?,
@@ -56,6 +57,11 @@ pub fn build_guardian_planned_action(
         kind,
         reason,
         arguments_truncated: false,
-        tool_descriptions: None,
+        tool_descriptions: match request {
+            GuardianApprovalRequest::DynamicToolCall { tool_description, .. } => {
+                GuardianToolDescriptions::new(tool_description.as_deref(), None)
+            }
+            _ => None,
+        },
     })
 }

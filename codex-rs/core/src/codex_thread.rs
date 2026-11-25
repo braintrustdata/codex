@@ -1276,6 +1276,16 @@ impl CodexThread {
         Ok(())
     }
 
+    /// Whether Core requires Guardian approval before emitting a request for this dynamic tool.
+    pub fn requires_guardian_review_for_dynamic_tool(
+        &self,
+        tool: &codex_protocol::ToolName,
+    ) -> bool {
+        self.thread_extension_data()
+            .get::<crate::tools::native_tool_review::DynamicToolReviewPolicy>()
+            .is_some_and(|policy| policy.reviews(tool))
+    }
+
     /// Assess a recorded call using the reviewer selected by the host.
     pub async fn review_recorded_call(
         &self,
