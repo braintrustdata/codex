@@ -56,7 +56,10 @@ struct SessionBinding {
 
 impl SessionBinding {
     async fn request_cell_id(&self, public_id: &CellId) -> Result<CellId, String> {
-        let (_, wire_id) = public_id.as_str().rsplit_once(':').unwrap_or(("", public_id.as_str()));
+        let (_, wire_id) = public_id
+            .as_str()
+            .rsplit_once(':')
+            .unwrap_or(("", public_id.as_str()));
         if let Some(restored_id) = self.restored_ids.read().await.get(wire_id) {
             if restored_id == public_id {
                 return Ok(CellId::new(wire_id.to_string()));
@@ -101,14 +104,15 @@ impl CodeModeSession for ReconnectableSession {
 
     fn export_state(&self) -> CodeModeSessionResultFuture<'_, CodeModeSnapshot> {
         Box::pin(async move {
-            let binding = self.inner.live_binding()
+            let binding = self
+                .inner
+                .live_binding()
                 .ok_or_else(|| "code-mode snapshot requires a live session".to_string())?;
-            let ids = binding.restored_ids.read().await;
             let mut snapshot = binding.session.export_state().await?;
             for (wire_id, cell) in &mut snapshot.completed_cells {
-                cell.public_cell_id = Some(ids.get(wire_id).cloned().unwrap_or_else(|| {
+                cell.public_cell_id.get_or_insert_with(|| {
                     generation::public_cell_id(binding.generation, &CellId::new(wire_id.clone()))
-                }));
+                });
             }
             snapshot.validate()?;
             Ok(snapshot)
@@ -118,23 +122,31 @@ impl CodeModeSession for ReconnectableSession {
     fn import_state(&self, mut snapshot: CodeModeSnapshot) -> CodeModeSessionResultFuture<'_, ()> {
         Box::pin(async move {
             snapshot.validate()?;
-            let binding = self.inner.live_binding()
+            let binding = self
+                .inner
+                .live_binding()
                 .ok_or_else(|| "code-mode restore requires a live session".to_string())?;
             let mut restored_ids = binding.restored_ids.write().await;
             let mut ids = HashMap::with_capacity(snapshot.completed_cells.len());
             let mut next_generation = binding.generation.saturating_add(1);
             for (wire_id, cell) in &mut snapshot.completed_cells {
-                let public_id = cell.public_cell_id.take()
-                    .unwrap_or_else(|| CellId::new(wire_id.clone()));
-                if let Some(generation) = public_id.as_str().strip_prefix('g')
+                let public_id = cell
+                    .public_cell_id
+                    .get_or_insert_with(|| CellId::new(wire_id.clone()));
+                if let Some(generation) = public_id
+                    .as_str()
+                    .strip_prefix('g')
                     .and_then(|id| id.split_once(':'))
                     .and_then(|(prefix, _)| prefix.parse::<u64>().ok())
                 {
                     next_generation = next_generation.max(generation.saturating_add(1));
                 }
-                ids.insert(wire_id.clone(), public_id);
+                ids.insert(wire_id.clone(), public_id.clone());
             }
-            self.inner.provider.next_generation.fetch_max(next_generation, Ordering::Relaxed);
+            self.inner
+                .provider
+                .next_generation
+                .fetch_max(next_generation, Ordering::Relaxed);
             binding.session.import_state(snapshot).await?;
             *restored_ids = ids;
             Ok(())
@@ -170,7 +182,10 @@ impl CodeModeSession for ReconnectableSession {
             let binding = self.inner.binding_for_request(generation).await?;
             let public_id = request.cell_id;
             let cell_id = binding.request_cell_id(&public_id).await?;
-            let outcome = binding.session.wait(WaitRequest { cell_id, ..request }, preempt).await?;
+            let outcome = binding
+                .session
+                .wait(WaitRequest { cell_id, ..request }, preempt)
+                .await?;
             Ok(generation::public_wait_outcome(outcome, public_id))
         })
     }
@@ -254,7 +269,9 @@ impl ReconnectInner {
         let generation = self
             .provider
             .next_generation
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |generation| generation.checked_add(1))
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |generation| {
+                generation.checked_add(1)
+            })
             .map_err(|_| "code-mode host generation counter exhausted")?;
         let session = tokio::select! {
             biased;
