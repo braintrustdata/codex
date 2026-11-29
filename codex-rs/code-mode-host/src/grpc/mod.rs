@@ -473,12 +473,19 @@ impl CodeModeHost for GrpcCodeModeHost {
         Box::pin(async move {
             let session = self.state.session(&request.into_inner().session_id)?;
             let _permit = self.state.request_permit()?;
-            let snapshot = session.runtime.export_state().await.map_err(Status::failed_precondition)?;
+            let snapshot = session
+                .runtime
+                .export_state()
+                .await
+                .map_err(Status::failed_precondition)?;
             let response = proto::ExportStateResponse {
-                snapshot_json: serde_json::to_vec(&snapshot).map_err(|error| Status::internal(error.to_string()))?,
+                snapshot_json: serde_json::to_vec(&snapshot)
+                    .map_err(|error| Status::internal(error.to_string()))?,
             };
             if response.encoded_len() > MAX_FRAME_BYTES {
-                return Err(Status::resource_exhausted("code-mode snapshot exceeds the gRPC message limit"));
+                return Err(Status::resource_exhausted(
+                    "code-mode snapshot exceeds the gRPC message limit",
+                ));
             }
             Ok(Response::new(response))
         })
@@ -498,7 +505,11 @@ impl CodeModeHost for GrpcCodeModeHost {
             let _permit = self.state.request_permit()?;
             let snapshot = serde_json::from_slice(&request.snapshot_json)
                 .map_err(|error| Status::invalid_argument(error.to_string()))?;
-            session.runtime.import_state(snapshot).await.map_err(Status::failed_precondition)?;
+            session
+                .runtime
+                .import_state(snapshot)
+                .await
+                .map_err(Status::failed_precondition)?;
             Ok(Response::new(proto::ImportStateResponse {}))
         })
     }
