@@ -222,7 +222,7 @@ fn reconnected_wait_maps_live_and_missing_outcomes() {
     };
 
     assert_eq!(
-        public_wait_outcome(/*generation*/ 2, WaitOutcome::LiveCell(yielded)),
+        public_wait_outcome(WaitOutcome::LiveCell(yielded), public_id.clone()),
         WaitOutcome::LiveCell(RuntimeResponse::Yielded {
             code_mode_host_duration: None,
             cell_id: public_id.clone(),
@@ -230,7 +230,7 @@ fn reconnected_wait_maps_live_and_missing_outcomes() {
         })
     );
     assert_eq!(
-        public_wait_outcome(/*generation*/ 2, WaitOutcome::MissingCell(terminated)),
+        public_wait_outcome(WaitOutcome::MissingCell(terminated), public_id.clone()),
         WaitOutcome::MissingCell(RuntimeResponse::Terminated {
             code_mode_host_duration: None,
             cell_id: public_id,
@@ -265,7 +265,10 @@ async fn cell_id_remapping_preserves_code_mode_host_duration() {
         Ok(&expected),
     );
     assert_eq!(
-        public_wait_outcome(/*generation*/ 2, WaitOutcome::LiveCell(response)),
+        public_wait_outcome(
+            WaitOutcome::LiveCell(response),
+            CellId::new("g2:42".to_string())
+        ),
         WaitOutcome::LiveCell(expected),
     );
 }
