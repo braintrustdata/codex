@@ -18,6 +18,7 @@ use codex_code_mode_protocol::CodeModeSessionOptions;
 use codex_code_mode_protocol::CodeModeSessionProvider;
 use codex_code_mode_protocol::CodeModeSessionProviderFuture;
 use codex_code_mode_protocol::CodeModeSessionResultFuture;
+use codex_code_mode_protocol::CodeModeSnapshot;
 use codex_code_mode_protocol::ExecuteRequest;
 use codex_code_mode_protocol::StartedCell;
 use codex_code_mode_protocol::TerminateRequest;
@@ -388,6 +389,14 @@ impl Drop for OpeningSession {
 impl CodeModeSession for GrpcCodeModeSession {
     fn output_truncation(&self) -> CodeModeOutputTruncation {
         self.inner.output_truncation
+    }
+
+    fn export_state(&self) -> CodeModeSessionResultFuture<'_, CodeModeSnapshot> {
+        Box::pin(self.inner.export_state())
+    }
+
+    fn import_state(&self, snapshot: CodeModeSnapshot) -> CodeModeSessionResultFuture<'_, ()> {
+        Box::pin(self.inner.import_state(snapshot))
     }
 
     fn execute<'a>(
