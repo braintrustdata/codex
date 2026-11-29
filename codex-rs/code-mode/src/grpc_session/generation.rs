@@ -46,7 +46,7 @@ impl CodeModeSessionDelegate for GenerationDelegate {
     }
 }
 
-fn public_cell_id(generation: u64, cell_id: &CellId) -> CellId {
+pub(super) fn public_cell_id(generation: u64, cell_id: &CellId) -> CellId {
     if generation == 1 {
         cell_id.clone()
     } else {
@@ -116,15 +116,16 @@ fn public_runtime_response(generation: u64, response: RuntimeResponse) -> Runtim
     }
 }
 
-pub(super) fn public_wait_outcome(generation: u64, outcome: WaitOutcome) -> WaitOutcome {
-    match outcome {
-        WaitOutcome::LiveCell(response) => {
-            WaitOutcome::LiveCell(public_runtime_response(generation, response))
-        }
-        WaitOutcome::MissingCell(response) => {
-            WaitOutcome::MissingCell(public_runtime_response(generation, response))
-        }
+pub(super) fn public_wait_outcome(mut outcome: WaitOutcome, public_id: CellId) -> WaitOutcome {
+    let response = match &mut outcome {
+        WaitOutcome::LiveCell(response) | WaitOutcome::MissingCell(response) => response,
+    };
+    match response {
+        RuntimeResponse::Yielded { cell_id, .. }
+        | RuntimeResponse::Terminated { cell_id, .. }
+        | RuntimeResponse::Result { cell_id, .. } => *cell_id = public_id,
     }
+    outcome
 }
 
 #[cfg(test)]

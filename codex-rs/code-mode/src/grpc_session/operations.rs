@@ -5,6 +5,7 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use codex_code_mode_protocol::CellId;
+use codex_code_mode_protocol::CodeModeSnapshot;
 use codex_code_mode_protocol::CodeModeSessionDelegate;
 use codex_code_mode_protocol::DEFAULT_EXEC_YIELD_TIME_MS;
 use codex_code_mode_protocol::ExecuteRequest;
@@ -71,6 +72,42 @@ impl Drop for ExecutionOwnership {
 }
 
 impl SessionInner {
+    pub(super) async fn export_state(&self) -> Result<CodeModeSnapshot, String> {
+        self.require_open()?;
+        let mut client = self.client()?;
+        let response = deadline::session_request(
+            self,
+            "snapshot export",
+            Duration::ZERO,
+            client.export_state(self.request(grpc::ExportStateRequest {
+                session_id: self.id.clone(),
+            })),
+        )
+        .await?;
+        serde_json::from_slice(&response.into_inner().snapshot_json)
+            .map_err(|error| error.to_string())
+    }
+
+    pub(super) async fn import_state(&self, snapshot: CodeModeSnapshot) -> Result<(), String> {
+        self.require_open()?;
+        let request = grpc::ImportStateRequest {
+            session_id: self.id.clone(),
+            snapshot_json: serde_json::to_vec(&snapshot).map_err(|error| error.to_string())?,
+        };
+        if request.encoded_len() > MAX_FRAME_BYTES {
+            return Err("code-mode snapshot exceeds the gRPC message limit".to_string());
+        }
+        let mut client = self.client()?;
+        deadline::session_request(
+            self,
+            "snapshot import",
+            Duration::ZERO,
+            client.import_state(self.request(request)),
+        )
+        .await?;
+        Ok(())
+    }
+
     pub(super) async fn execute(
         self: &Arc<Self>,
         request: ExecuteRequest,
