@@ -244,6 +244,15 @@ impl CodeModeService {
         )
     }
 
+    pub(crate) async fn export_state(
+        &self,
+    ) -> Result<Option<codex_code_mode::CodeModeSnapshot>, String> {
+        match self.session.get() {
+            Some(session) => session.export_state().await.map(Some),
+            None => Ok(None),
+        }
+    }
+
     pub(crate) async fn session(&self) -> Result<Arc<dyn CodeModeSession>, String> {
         if self.shutdown_token.is_cancelled() {
             return Err("code mode session is shutting down".to_string());
