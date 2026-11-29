@@ -21,11 +21,13 @@ use codex_code_mode_protocol::WaitRequest;
 use codex_code_mode_protocol::grpc as proto;
 use codex_code_mode_protocol::grpc::code_mode_host_server::CodeModeHost;
 use codex_code_mode_protocol::host::LEGACY_MAX_PENDING_DELEGATE_CALLS;
+use codex_code_mode_protocol::host::MAX_FRAME_BYTES;
 use codex_code_mode_protocol::host::MAX_PENDING_DELEGATE_CALLS;
 use codex_code_mode_runtime::ToolPreload;
 use codex_protocol::protocol::W3cTraceContext;
 use futures::Stream;
 use futures::StreamExt;
+use prost::Message;
 use tokio::sync::mpsc;
 use tokio::time::MissedTickBehavior;
 use tokio_stream::wrappers::ReceiverStream;
@@ -456,6 +458,47 @@ impl CodeModeHost for GrpcCodeModeHost {
         Self: 'async_trait,
     {
         Box::pin(self.close_session_request(request.into_inner()))
+    }
+
+    fn export_state<'a, 'async_trait>(
+        &'a self,
+        request: Request<proto::ExportStateRequest>,
+    ) -> GrpcFuture<'async_trait, proto::ExportStateResponse>
+    where
+        'a: 'async_trait,
+        Self: 'async_trait,
+    {
+        Box::pin(async move {
+            let session = self.state.session(&request.into_inner().session_id)?;
+            let _permit = self.state.request_permit()?;
+            let snapshot = session.runtime.export_state().await.map_err(Status::failed_precondition)?;
+            let response = proto::ExportStateResponse {
+                snapshot_json: serde_json::to_vec(&snapshot).map_err(|error| Status::internal(error.to_string()))?,
+            };
+            if response.encoded_len() > MAX_FRAME_BYTES {
+                return Err(Status::resource_exhausted("code-mode snapshot exceeds the gRPC message limit"));
+            }
+            Ok(Response::new(response))
+        })
+    }
+
+    fn import_state<'a, 'async_trait>(
+        &'a self,
+        request: Request<proto::ImportStateRequest>,
+    ) -> GrpcFuture<'async_trait, proto::ImportStateResponse>
+    where
+        'a: 'async_trait,
+        Self: 'async_trait,
+    {
+        Box::pin(async move {
+            let request = request.into_inner();
+            let session = self.state.session(&request.session_id)?;
+            let _permit = self.state.request_permit()?;
+            let snapshot = serde_json::from_slice(&request.snapshot_json)
+                .map_err(|error| Status::invalid_argument(error.to_string()))?;
+            session.runtime.import_state(snapshot).await.map_err(Status::failed_precondition)?;
+            Ok(Response::new(proto::ImportStateResponse {}))
+        })
     }
 
     fn subscribe_to_tool_calls<'a, 'async_trait>(
