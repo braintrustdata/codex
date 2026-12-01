@@ -168,6 +168,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "braintrust_serde_json"
+version = "1.0.145"
+source = "git+https://github.com/braintrustdata/serde-json.git?rev=e329686d4b1eb6cc1a430266741904b6dc4051e1#e329686d4b1eb6cc1a430266741904b6dc4051e1"
+dependencies = [
+ "itoa",
+ "memchr",
+ "ryu",
+ "serde",
+ "serde_core",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1203,6 +1215,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "ryu"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
+
+[[package]]
 name = "schemafy"
 version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1360,6 +1378,7 @@ dependencies = [
  "allocative",
  "anyhow",
  "blake3",
+ "braintrust_serde_json",
  "bumpalo",
  "cmp_any",
  "dashmap",
@@ -1386,7 +1405,6 @@ dependencies = [
  "regex",
  "rustyline",
  "serde",
- "serde_json",
  "starlark_derive",
  "starlark_map",
  "starlark_syntax",
