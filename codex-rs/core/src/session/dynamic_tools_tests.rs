@@ -141,3 +141,51 @@ async fn dynamic_tools_update_keeps_catalog_when_persistence_fails() {
     ));
     assert_eq!(session.dynamic_tools().await.as_ref(), &[]);
 }
+
+// A host-owned approval gives Guardian the same durable evidence as request_user_input.
+#[tokio::test]
+async fn host_verified_answer_persists_as_guardian_evidence() {
+    let (mut session, turn_context, rx_event) = make_session_and_context_with_rx().await;
+    let rollout_path =
+        attach_thread_persistence(Arc::get_mut(&mut session).expect("unique session")).await;
+    let (thread, _rx_sub) = make_thread_for_session(
+        Arc::clone(&session),
+        &turn_context,
+        rx_event,
+        SessionSource::Exec,
+    )
+    .await;
+    let answer = codex_history::VerifiedAnswer {
+        turn_id: turn_context.sub_id.clone(),
+        call_id: "permission-1".into(),
+        questions: vec![codex_history::VerifiedQuestionAnswer {
+            question: "Approve these actions?".into(),
+            answer: "Approved.".into(),
+        }],
+    };
+
+    thread.record_verified_answer(answer.clone()).await;
+
+    let history = session.conversation_history_snapshot().await;
+    assert_eq!(
+        codex_guardian_context::render_verified_answers(
+            history.retained_context().expect("retained context")
+        )
+        .fragments,
+        vec![
+            "Retained source order: 0\nassistant: Approve these actions?\nuser: Approved.\n"
+                .to_owned()
+        ]
+    );
+    thread.flush_rollout().await.expect("flush rollout");
+    let restored = RolloutRecorder::get_rollout_history(&rollout_path)
+        .await
+        .expect("read persisted answer");
+    assert!(restored.get_rollout_items().iter().any(|item| matches!(
+        item,
+        RolloutItem::RetainedContext(codex_history::RetainedContextEvent::VerifiedAnswer {
+            answer: persisted,
+            acceptance_order: Some(_),
+        }) if persisted == &answer
+    )));
+}
