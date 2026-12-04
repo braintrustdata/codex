@@ -1276,6 +1276,18 @@ impl CodexThread {
         Ok(())
     }
 
+    /// Records a user's answer to a host-owned prompt as Guardian evidence, ordered with
+    /// other user input as if it were answered through `request_user_input`.
+    pub async fn record_verified_answer(&self, answer: codex_history::VerifiedAnswer) {
+        let acceptance_order = self.session.reserve_user_input_order().await;
+        self.session
+            .record_retained_context(codex_history::RetainedContextEvent::VerifiedAnswer {
+                answer,
+                acceptance_order: Some(acceptance_order),
+            })
+            .await;
+    }
+
     /// Whether Core requires Guardian approval before emitting a request for this dynamic tool.
     pub fn requires_guardian_review_for_dynamic_tool(
         &self,
