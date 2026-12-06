@@ -147,7 +147,7 @@ impl Serialize for StarlarkBigInt {
             serializer.serialize_u64(u)
         } else {
             let number_str = self.value.to_string();
-            let number = serde_json::Number::from_str(&number_str).map_err(|e| {
+            let number = braintrust_serde_json::Number::from_str(&number_str).map_err(|e| {
                 serde::ser::Error::custom(format!("Failed to create JSON number: {}", e))
             })?;
             number.serialize(serializer)

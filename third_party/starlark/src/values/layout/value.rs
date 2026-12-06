@@ -879,12 +879,12 @@ impl<'v> Value<'v> {
     ///
     /// Return an error if the value or any contained value does not support conversion to JSON.
     pub fn to_json(self) -> anyhow::Result<String> {
-        serde_json::to_string(&self).map_err(|e| anyhow::anyhow!(e))
+        braintrust_serde_json::to_string(&self).map_err(|e| anyhow::anyhow!(e))
     }
 
     /// Convert the value to JSON value.
-    pub fn to_json_value(self) -> anyhow::Result<serde_json::Value> {
-        serde_json::to_value(self).map_err(|e| anyhow::anyhow!(e))
+    pub fn to_json_value(self) -> anyhow::Result<braintrust_serde_json::Value> {
+        braintrust_serde_json::to_value(self).map_err(|e| anyhow::anyhow!(e))
     }
 
     /// Forwards to [`StarlarkValue::set_attr`].
@@ -1562,7 +1562,7 @@ mod tests {
     fn test_to_json_value() {
         let value = assert::pass("{'a': 10}");
         assert_eq!(
-            serde_json::json!({"a": 10}),
+            braintrust_serde_json::json!({"a": 10}),
             value.value().to_json_value().unwrap()
         );
     }

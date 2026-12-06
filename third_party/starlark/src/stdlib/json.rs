@@ -38,7 +38,7 @@ use crate::values::dict::AllocDict;
 use crate::values::type_repr::StarlarkTypeRepr;
 use crate::values::types::int::int_or_big::StarlarkInt;
 
-impl StarlarkTypeRepr for serde_json::Number {
+impl StarlarkTypeRepr for braintrust_serde_json::Number {
     type Canonical = Either<i32, f64>;
 
     fn starlark_type_repr() -> Ty {
@@ -46,15 +46,15 @@ impl StarlarkTypeRepr for serde_json::Number {
     }
 }
 
-impl<'a> StarlarkTypeRepr for &'a serde_json::Number {
-    type Canonical = serde_json::Number;
+impl<'a> StarlarkTypeRepr for &'a braintrust_serde_json::Number {
+    type Canonical = braintrust_serde_json::Number;
 
     fn starlark_type_repr() -> Ty {
-        serde_json::Number::starlark_type_repr()
+        braintrust_serde_json::Number::starlark_type_repr()
     }
 }
 
-impl<'v, 'a> AllocValue<'v> for &'a serde_json::Number {
+impl<'v, 'a> AllocValue<'v> for &'a braintrust_serde_json::Number {
     fn alloc_value(self, heap: Heap<'v>) -> Value<'v> {
         if let Some(x) = self.as_u64() {
             heap.alloc(x)
@@ -70,7 +70,7 @@ impl<'v, 'a> AllocValue<'v> for &'a serde_json::Number {
     }
 }
 
-impl<'v> AllocValue<'v> for serde_json::Number {
+impl<'v> AllocValue<'v> for braintrust_serde_json::Number {
     fn alloc_value(self, heap: Heap<'v>) -> Value<'v> {
         // If you follow this hint, it becomes infinite recursion
         #[allow(clippy::needless_borrows_for_generic_args)]
@@ -78,7 +78,7 @@ impl<'v> AllocValue<'v> for serde_json::Number {
     }
 }
 
-impl<'a> AllocFrozenValue for &'a serde_json::Number {
+impl<'a> AllocFrozenValue for &'a braintrust_serde_json::Number {
     fn alloc_frozen_value(self, heap: &FrozenHeap) -> FrozenValue {
         if let Some(x) = self.as_u64() {
             heap.alloc(x)
@@ -94,7 +94,7 @@ impl<'a> AllocFrozenValue for &'a serde_json::Number {
     }
 }
 
-impl AllocFrozenValue for serde_json::Number {
+impl AllocFrozenValue for braintrust_serde_json::Number {
     fn alloc_frozen_value(self, heap: &FrozenHeap) -> FrozenValue {
         // If you follow this hint, it becomes infinite recursion
         #[allow(clippy::needless_borrows_for_generic_args)]
@@ -102,15 +102,15 @@ impl AllocFrozenValue for serde_json::Number {
     }
 }
 
-impl<'a, K: StarlarkTypeRepr, V: StarlarkTypeRepr> StarlarkTypeRepr for &'a serde_json::Map<K, V> {
-    type Canonical = <serde_json::Map<K, V> as StarlarkTypeRepr>::Canonical;
+impl<'a, K: StarlarkTypeRepr, V: StarlarkTypeRepr> StarlarkTypeRepr for &'a braintrust_serde_json::Map<K, V> {
+    type Canonical = <braintrust_serde_json::Map<K, V> as StarlarkTypeRepr>::Canonical;
 
     fn starlark_type_repr() -> Ty {
         AllocDict::<SmallMap<K, V>>::starlark_type_repr()
     }
 }
 
-impl<K: StarlarkTypeRepr, V: StarlarkTypeRepr> StarlarkTypeRepr for serde_json::Map<K, V> {
+impl<K: StarlarkTypeRepr, V: StarlarkTypeRepr> StarlarkTypeRepr for braintrust_serde_json::Map<K, V> {
     type Canonical = <SmallMap<K, V> as StarlarkTypeRepr>::Canonical;
 
     fn starlark_type_repr() -> Ty {
@@ -118,7 +118,7 @@ impl<K: StarlarkTypeRepr, V: StarlarkTypeRepr> StarlarkTypeRepr for serde_json::
     }
 }
 
-impl<'a, 'v> AllocValue<'v> for &'a serde_json::Map<String, serde_json::Value> {
+impl<'a, 'v> AllocValue<'v> for &'a braintrust_serde_json::Map<String, braintrust_serde_json::Value> {
     fn alloc_value(self, heap: Heap<'v>) -> Value<'v> {
         // For some reason `IntoIter` is implemented only for `String, Value` parameters,
         // so this implementation is limited.
@@ -126,7 +126,7 @@ impl<'a, 'v> AllocValue<'v> for &'a serde_json::Map<String, serde_json::Value> {
     }
 }
 
-impl<'v> AllocValue<'v> for serde_json::Map<String, serde_json::Value> {
+impl<'v> AllocValue<'v> for braintrust_serde_json::Map<String, braintrust_serde_json::Value> {
     fn alloc_value(self, heap: Heap<'v>) -> Value<'v> {
         // If you follow this hint, it becomes infinite recursion
         #[allow(clippy::needless_borrows_for_generic_args)]
@@ -134,13 +134,13 @@ impl<'v> AllocValue<'v> for serde_json::Map<String, serde_json::Value> {
     }
 }
 
-impl<'a> AllocFrozenValue for &'a serde_json::Map<String, serde_json::Value> {
+impl<'a> AllocFrozenValue for &'a braintrust_serde_json::Map<String, braintrust_serde_json::Value> {
     fn alloc_frozen_value(self, heap: &FrozenHeap) -> FrozenValue {
         heap.alloc(AllocDict(self.iter().map(|(k, v)| (k.as_str(), v))))
     }
 }
 
-impl AllocFrozenValue for serde_json::Map<String, serde_json::Value> {
+impl AllocFrozenValue for braintrust_serde_json::Map<String, braintrust_serde_json::Value> {
     fn alloc_frozen_value(self, heap: &FrozenHeap) -> FrozenValue {
         // If you follow this hint, it becomes infinite recursion
         #[allow(clippy::needless_borrows_for_generic_args)]
@@ -148,8 +148,8 @@ impl AllocFrozenValue for serde_json::Map<String, serde_json::Value> {
     }
 }
 
-impl<'a> StarlarkTypeRepr for &'a serde_json::Value {
-    type Canonical = <serde_json::Value as StarlarkTypeRepr>::Canonical;
+impl<'a> StarlarkTypeRepr for &'a braintrust_serde_json::Value {
+    type Canonical = <braintrust_serde_json::Value as StarlarkTypeRepr>::Canonical;
 
     fn starlark_type_repr() -> Ty {
         // Any.
@@ -157,7 +157,7 @@ impl<'a> StarlarkTypeRepr for &'a serde_json::Value {
     }
 }
 
-impl StarlarkTypeRepr for serde_json::Value {
+impl StarlarkTypeRepr for braintrust_serde_json::Value {
     type Canonical = <FrozenValue as StarlarkTypeRepr>::Canonical;
 
     fn starlark_type_repr() -> Ty {
@@ -166,20 +166,20 @@ impl StarlarkTypeRepr for serde_json::Value {
     }
 }
 
-impl<'v, 'a> AllocValue<'v> for &'a serde_json::Value {
+impl<'v, 'a> AllocValue<'v> for &'a braintrust_serde_json::Value {
     fn alloc_value(self, heap: Heap<'v>) -> Value<'v> {
         match self {
-            serde_json::Value::Null => Value::new_none(),
-            serde_json::Value::Bool(x) => Value::new_bool(*x),
-            serde_json::Value::Number(x) => heap.alloc(x),
-            serde_json::Value::String(x) => heap.alloc(x.as_str()),
-            serde_json::Value::Array(x) => heap.alloc(x.as_slice()),
-            serde_json::Value::Object(x) => heap.alloc(x),
+            braintrust_serde_json::Value::Null => Value::new_none(),
+            braintrust_serde_json::Value::Bool(x) => Value::new_bool(*x),
+            braintrust_serde_json::Value::Number(x) => heap.alloc(x),
+            braintrust_serde_json::Value::String(x) => heap.alloc(x.as_str()),
+            braintrust_serde_json::Value::Array(x) => heap.alloc(x.as_slice()),
+            braintrust_serde_json::Value::Object(x) => heap.alloc(x),
         }
     }
 }
 
-impl<'v> AllocValue<'v> for serde_json::Value {
+impl<'v> AllocValue<'v> for braintrust_serde_json::Value {
     fn alloc_value(self, heap: Heap<'v>) -> Value<'v> {
         // If you follow this hint, it becomes infinite recursion
         #[allow(clippy::needless_borrows_for_generic_args)]
@@ -187,20 +187,20 @@ impl<'v> AllocValue<'v> for serde_json::Value {
     }
 }
 
-impl<'a> AllocFrozenValue for &'a serde_json::Value {
+impl<'a> AllocFrozenValue for &'a braintrust_serde_json::Value {
     fn alloc_frozen_value(self, heap: &FrozenHeap) -> FrozenValue {
         match self {
-            serde_json::Value::Null => FrozenValue::new_none(),
-            serde_json::Value::Bool(x) => FrozenValue::new_bool(*x),
-            serde_json::Value::Number(x) => heap.alloc(x),
-            serde_json::Value::String(x) => heap.alloc(x.as_str()),
-            serde_json::Value::Array(x) => heap.alloc(x.as_slice()),
-            serde_json::Value::Object(x) => heap.alloc(x),
+            braintrust_serde_json::Value::Null => FrozenValue::new_none(),
+            braintrust_serde_json::Value::Bool(x) => FrozenValue::new_bool(*x),
+            braintrust_serde_json::Value::Number(x) => heap.alloc(x),
+            braintrust_serde_json::Value::String(x) => heap.alloc(x.as_str()),
+            braintrust_serde_json::Value::Array(x) => heap.alloc(x.as_slice()),
+            braintrust_serde_json::Value::Object(x) => heap.alloc(x),
         }
     }
 }
 
-impl AllocFrozenValue for serde_json::Value {
+impl AllocFrozenValue for braintrust_serde_json::Value {
     fn alloc_frozen_value(self, heap: &FrozenHeap) -> FrozenValue {
         // If you follow this hint, it becomes infinite recursion
         #[allow(clippy::needless_borrows_for_generic_args)]
@@ -219,7 +219,7 @@ pub(crate) fn json(globals: &mut GlobalsBuilder) {
             #[starlark(require = pos)] x: &str,
             heap: Heap<'v>,
         ) -> anyhow::Result<Value<'v>> {
-            Ok(heap.alloc(serde_json::from_str::<serde_json::Value>(x)?))
+            Ok(heap.alloc(braintrust_serde_json::from_str::<braintrust_serde_json::Value>(x)?))
         }
     }
 

@@ -144,10 +144,9 @@ version = "1.5.4"
 version = "1.0"
 features = ["derive"]
 
-[dependencies.serde_json]
-package = "braintrust_serde_json"
+[dependencies.braintrust_serde_json]
 git = "https://github.com/braintrustdata/serde-json.git"
-rev = "905b790b50e8922370f3e73ef93d7d5fb7010edc"
+rev = "e329686d4b1eb6cc1a430266741904b6dc4051e1"
 features = ["arbitrary_precision"]
 
 [dependencies.starlark_derive]
