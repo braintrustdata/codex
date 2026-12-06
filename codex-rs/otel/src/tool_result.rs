@@ -54,7 +54,6 @@ pub(crate) fn emit_tool_result(
     log_and_trace_event!(
         telemetry,
         common: {
-            event.name = "codex.tool_result",
             tool_result_seq = tool_result_seq,
             tool_name = %tool_name.name,
             tool_namespace = %tool_namespace,
@@ -65,6 +64,7 @@ pub(crate) fn emit_tool_result(
             output_truncated = preview.truncated,
         },
         log: {
+            event.name = "codex.tool_result",
             agent_name = %telemetry.metadata.agent_name,
             arguments = %arguments,
             output = %preview.text,
@@ -72,6 +72,7 @@ pub(crate) fn emit_tool_result(
             mcp_server_origin = %mcp_server_origin,
         },
         trace: {
+            event.name = "codex.tool_result.summary",
             arguments_length = arguments.len() as i64,
             output_length = output.len() as i64,
             output_line_count = output.lines().count() as i64,

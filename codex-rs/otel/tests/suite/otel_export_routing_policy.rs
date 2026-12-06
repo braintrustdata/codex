@@ -663,6 +663,7 @@ fn otel_export_routing_policy_routes_tool_result_log_and_trace_events() {
     assert_eq!(span_events.len(), tool_logs.len());
     for (event, log) in span_events.iter().zip(&tool_logs) {
         let attrs = span_event_attributes(event);
+        assert_eq!(attrs["event.name"], "codex.tool_result.summary");
         assert_eq!(attrs.get("tool_name"), log.get("tool_name"));
         assert_eq!(attrs.get("tool_namespace"), log.get("tool_namespace"));
         assert_eq!(attrs.get("tool_result_seq"), log.get("tool_result_seq"));
@@ -671,7 +672,7 @@ fn otel_export_routing_policy_routes_tool_result_log_and_trace_events() {
         assert!(!attrs.contains_key("agent_name"));
     }
 
-    let tool_trace_event = find_span_event_by_name_attr(span_events, "codex.tool_result");
+    let tool_trace_event = find_span_event_by_name_attr(span_events, "codex.tool_result.summary");
     let tool_trace_attrs = span_event_attributes(tool_trace_event);
     assert_eq!(
         tool_trace_attrs.get("arguments_length").map(String::as_str),
