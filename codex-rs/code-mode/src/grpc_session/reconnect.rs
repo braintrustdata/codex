@@ -269,7 +269,7 @@ impl ReconnectInner {
         let generation = self
             .provider
             .next_generation
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |generation| {
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |generation| {
                 generation.checked_add(1)
             })
             .map_err(|_| "code-mode host generation counter exhausted")?;

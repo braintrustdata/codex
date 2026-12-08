@@ -111,7 +111,7 @@ pub(crate) async fn review_dynamic_tool_call(
         invocation,
         context,
         GuardianApprovalRequest::DynamicToolCall {
-            id: invocation.call_id.clone(),
+            id: invocation.call_id.to_string(),
             tool: invocation.tool_name.clone(),
             arguments: arguments.clone(),
             tool_description,
