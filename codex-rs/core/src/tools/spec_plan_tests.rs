@@ -3917,6 +3917,29 @@ async fn hosted_web_search_and_standalone_image_generation_follow_runtime_gates(
     .await;
     image_generation.assert_visible_contains(&["image_gen"]);
 
+    let custom_provider = probe_with(
+        |turn| {
+            let provider = ModelProviderInfo {
+                name: "Gateway".to_string(),
+                base_url: Some("https://gateway.example/proxy/v1".to_string()),
+                requires_openai_auth: true,
+                ..Default::default()
+            };
+            update_config(turn, |config| config.model_provider = provider.clone());
+            turn.provider = create_model_provider(provider, turn.auth_manager.clone());
+            update_turn_settings_for_test(turn, |settings| {
+                Arc::make_mut(&mut settings.model_info).input_modalities =
+                    vec![InputModality::Image];
+            });
+        },
+        ToolPlanInputs {
+            extension_tool_executors: vec![image_generation_tool.clone()],
+            ..Default::default()
+        },
+    )
+    .await;
+    custom_provider.assert_visible_contains(&["image_gen"]);
+
     let extension_disabled = probe_with(
         |turn| {
             use_chatgpt_auth(turn);
