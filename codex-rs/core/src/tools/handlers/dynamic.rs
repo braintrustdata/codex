@@ -157,17 +157,18 @@ impl DynamicToolHandler {
                 _ => None,
             };
             if let Err(error) = review_dynamic_tool_call(&invocation, &args, description).await {
+                let call_id: String = invocation.call_id.into();
                 invocation
                     .turn
                     .turn_timing_state
-                    .record_item_started(invocation.call_id.clone(), started_at_ms)
+                    .record_item_started(call_id.clone(), started_at_ms)
                     .await;
                 invocation
                     .session
                     .emit_turn_item_completed(
                         &invocation.turn,
                         TurnItem::DynamicToolCall(DynamicToolCallItem {
-                            id: invocation.call_id,
+                            id: call_id,
                             namespace: self.tool_name.namespace.clone(),
                             tool: self.tool_name.name.clone(),
                             arguments: args,
