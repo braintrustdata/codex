@@ -3305,7 +3305,7 @@ async fn hosted_web_search_and_standalone_image_generation_follow_runtime_gates(
     let custom_provider = probe_with(
         |turn| {
             let provider = ModelProviderInfo {
-                name: "Loop".to_string(),
+                name: "Gateway".to_string(),
                 base_url: Some("https://gateway.example/proxy/v1".to_string()),
                 requires_openai_auth: true,
                 ..Default::default()
