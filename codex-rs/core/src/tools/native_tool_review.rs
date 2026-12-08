@@ -53,7 +53,7 @@ pub(crate) async fn review(invocation: &ToolInvocation) -> Result<(), FunctionCa
             name: invocation.tool_name.name.clone(),
             namespace: invocation.tool_name.namespace.clone(),
             arguments: arguments.clone(),
-            call_id: invocation.call_id.clone(),
+            call_id: invocation.call_id.to_string(),
             encrypted_content: None,
             status: None,
             encrypted_function_args: matches!(
@@ -83,7 +83,7 @@ pub(crate) async fn review(invocation: &ToolInvocation) -> Result<(), FunctionCa
         invocation,
         context,
         GuardianApprovalRequest::NativeToolCall {
-            id: invocation.call_id.clone(),
+            id: invocation.call_id.to_string(),
             call: Box::new(item),
         },
         require_guardian,
@@ -111,7 +111,7 @@ pub(crate) async fn review_dynamic_tool_call(
         invocation,
         context,
         GuardianApprovalRequest::DynamicToolCall {
-            id: invocation.call_id.clone(),
+            id: invocation.call_id.to_string(),
             tool: invocation.tool_name.clone(),
             arguments: arguments.clone(),
             tool_description,
