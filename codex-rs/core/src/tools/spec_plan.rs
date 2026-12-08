@@ -849,10 +849,13 @@ fn image_generation_available(turn_context: &TurnContext, model_info: &ModelInfo
     let provider = turn_context.provider.info();
     provider.uses_openai_actor_authorization()
         || (provider.requires_openai_auth
-            && turn_context
-                .auth_manager
-                .as_deref()
-                .is_some_and(AuthManager::current_auth_uses_codex_backend))
+            && (provider
+                .capabilities
+                .is_some_and(|capabilities| capabilities.image_generation == Some(true))
+                || turn_context
+                    .auth_manager
+                    .as_deref()
+                    .is_some_and(AuthManager::current_auth_uses_codex_backend)))
 }
 
 fn wait_agent_timeout_options(turn_context: &TurnContext) -> WaitAgentTimeoutOptions {

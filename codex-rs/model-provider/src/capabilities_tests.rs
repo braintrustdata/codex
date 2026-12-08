@@ -33,3 +33,18 @@ fn capability_overrides_preserve_unspecified_provider_defaults() {
         );
     }
 }
+
+#[test]
+fn image_generation_capability_can_be_disabled() {
+    let provider = create_model_provider(
+        ModelProviderInfo {
+            capabilities: Some(ModelProviderCapabilities {
+                image_generation: Some(false),
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+        None,
+    );
+    assert!(!provider.capabilities().image_generation);
+}

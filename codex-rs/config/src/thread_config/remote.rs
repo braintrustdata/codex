@@ -200,6 +200,7 @@ fn model_provider_from_proto(
             .capabilities
             .map(|capabilities| ModelProviderCapabilities {
                 cyber_access_programs: capabilities.cyber_access_programs,
+                image_generation: capabilities.image_generation,
                 ..Default::default()
             }),
         project_id: provider.project_id,
@@ -255,6 +256,7 @@ fn model_provider_to_proto(
         auth: auth.map(model_provider_auth_to_proto),
         capabilities: capabilities.map(|capabilities| proto::ModelProviderCapabilities {
             cyber_access_programs: capabilities.cyber_access_programs,
+            image_generation: capabilities.image_generation,
         }),
         wire_api: proto_wire_api(wire_api).into(),
         query_params: query_params.map(proto_string_map),
@@ -481,6 +483,10 @@ mod tests {
                 cyber_access_programs: Some(true),
                 ..Default::default()
             }),
+            Some(ModelProviderCapabilities {
+                image_generation: Some(true),
+                ..Default::default()
+            }),
         ] {
             expected.capabilities = capabilities;
             let proto = model_provider_to_proto("local", expected.clone());
@@ -521,6 +527,7 @@ mod tests {
                             ),
                             capabilities: Some(proto::ModelProviderCapabilities {
                                 cyber_access_programs: Some(true),
+                                image_generation: None,
                             }),
                             credential_file: None,
                             env_key: None,
