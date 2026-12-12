@@ -9,6 +9,7 @@ use std::time::Duration;
 use std::time::Instant;
 
 use futures::FutureExt;
+use futures::StreamExt;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::AbortOnDropHandle;
@@ -20,22 +21,27 @@ use tracing::instrument;
 use tracing::warn;
 
 use crate::client::ModelClientSession;
+use crate::client_common::ResponseEvent;
 use crate::responses_metadata::CodexResponsesRequestKind;
 use crate::session::INITIAL_SUBMIT_ID;
 use crate::session::RequestEffortUsage;
 use crate::session::session::Session;
+use crate::session::step_context::StepContext;
 use crate::session::turn::build_prompt;
 use codex_features::Feature;
 use codex_otel::STARTUP_PREWARM_AGE_AT_FIRST_TURN_METRIC;
 use codex_otel::STARTUP_PREWARM_DURATION_METRIC;
 use codex_otel::SessionTelemetry;
 use codex_otel::SpanLink;
+use codex_protocol::error::CodexErr;
 use codex_protocol::error::Result as CodexResult;
 use codex_protocol::models::BaseInstructions;
 use codex_protocol::models::ContentItem;
 use codex_protocol::models::FunctionCallOutputContentItem;
 use codex_protocol::models::ImageReference;
 use codex_protocol::models::ResponseItem;
+use codex_protocol::protocol::TokenUsage;
+use codex_rollout_trace::InferenceTraceContext;
 
 #[derive(Debug)]
 pub(crate) enum PrewarmInput {
@@ -220,6 +226,95 @@ impl SessionStartupPrewarmHandle {
 }
 
 impl Session {
+    async fn prewarm_history(
+        &self,
+        snapshot: crate::context_manager::ContextManager,
+        step_context: &StepContext,
+        restoring: bool,
+    ) -> Option<Vec<ResponseItem>> {
+        let durations = Arc::clone(&snapshot.file_audio_durations);
+        let mut history = snapshot
+            .for_prompt(
+                &step_context.settings.model_info.input_modalities,
+                self.services.image_store.as_ref(),
+            )
+            .await;
+        if (!restoring || history.iter().any(has_file_image))
+            && crate::compact_audio::applies(
+                &step_context.turn,
+                &step_context.settings.model_info.input_modalities,
+            )
+            && crate::compact_audio::request_exceeds_budget(&history, &durations)
+        {
+            return None;
+        }
+        self.services
+            .executed_tool_calls
+            .attach_to_prompt(&mut history, &mut HashMap::new());
+        Some(history)
+    }
+
+    pub(crate) async fn prewarm_http_with_history(self: &Arc<Self>) -> CodexResult<TokenUsage> {
+        if self.services.model_client.responses_websocket_enabled() {
+            return Err(CodexErr::InvalidRequest(
+                "HTTP prewarm requires HTTP transport".into(),
+            ));
+        }
+        let turn = self
+            .new_startup_prewarm_turn_with_sub_id(INITIAL_SUBMIT_ID.to_owned())
+            .await;
+        let step = self
+            .capture_speculative_step_context(turn, &CancellationToken::new())
+            .await?;
+        let input = self
+            .prewarm_history(self.clone_history().await, &step, false)
+            .await
+            .filter(|items| !items.is_empty())
+            .ok_or(CodexErr::TurnAborted)?;
+        let prompt = Arc::new(build_prompt(
+            input,
+            &step,
+            self.get_prompt_base_instructions().await,
+            self.current_window_uses_incremental_tools(&step).await,
+        ));
+        let metadata = self
+            .responses_metadata(&step, CodexResponsesRequestKind::Prewarm)
+            .await;
+        let mut client = self.services.model_client.new_session();
+        let mut stream = client
+            .stream(
+                &prompt,
+                &step.settings.model_info,
+                &step.session_telemetry,
+                self.reasoning_effort_for_request(&step.settings, RequestEffortUsage::Sampling)
+                    .await,
+                step.settings.reasoning_summary,
+                step.settings.service_tier.clone(),
+                &metadata,
+                &InferenceTraceContext::disabled(),
+            )
+            .await?;
+        while let Some(event) = stream.next().await {
+            match event? {
+                ResponseEvent::Completed {
+                    token_usage: Some(usage),
+                    ..
+                } if usage.output_tokens == 0 => return Ok(usage),
+                ResponseEvent::OutputItemAdded(_)
+                | ResponseEvent::OutputItemDone(_)
+                | ResponseEvent::Completed { .. } => {
+                    return Err(CodexErr::Stream(
+                        "expected a prewarm response with usage and no output".into(),
+                    ));
+                }
+                _ => {}
+            }
+        }
+        Err(CodexErr::Stream(
+            "prewarm stream closed before response.completed".into(),
+        ))
+    }
+
     pub(crate) async fn schedule_startup_prewarm(self: &Arc<Self>, input: PrewarmInput) {
         let websocket_connect_timeout = self.provider().await.websocket_connect_timeout();
         let mut state = self.state.lock().await;
@@ -479,26 +574,12 @@ async fn schedule_startup_prewarm_inner(
     };
     let prompt_input = if let Some(snapshot) = history {
         // Use the same history projection and tool metadata as a sampling request.
-        let durations = Arc::clone(&snapshot.file_audio_durations);
-        let mut history = snapshot
-            .for_prompt(
-                &step_context.settings.model_info.input_modalities,
-                session.services.image_store.as_ref(),
-            )
-            .await;
-        if (!restoring || history.iter().any(has_file_image))
-            && crate::compact_audio::applies(
-                &step_context.turn,
-                &step_context.settings.model_info.input_modalities,
-            )
-            && crate::compact_audio::request_exceeds_budget(&history, &durations)
-        {
+        let Some(history) = session
+            .prewarm_history(snapshot, &step_context, restoring)
+            .await
+        else {
             return Ok(client_session);
-        }
-        session
-            .services
-            .executed_tool_calls
-            .attach_to_prompt(&mut history, &mut HashMap::new());
+        };
         history
     } else {
         Vec::new()

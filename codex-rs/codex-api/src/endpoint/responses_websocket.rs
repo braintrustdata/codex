@@ -1437,6 +1437,7 @@ mod tests {
             prompt_cache_key: Some("cache-key".to_string()),
             prompt_cache_options: Some(crate::PromptCacheOptions {
                 ttl: codex_protocol::turn_input::PromptCacheTtl::TwelveHours,
+                prewarm: false,
             }),
             text: None,
             access_programs: Some(

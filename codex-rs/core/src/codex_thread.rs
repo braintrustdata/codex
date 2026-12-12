@@ -455,6 +455,16 @@ impl CodexThread {
             .await;
     }
 
+    /// Refresh the Responses prompt cache for an idle HTTP thread without submitting a turn.
+    pub async fn prewarm_http_with_history(
+        &self,
+    ) -> CodexResult<codex_protocol::protocol::TokenUsage> {
+        if self.has_active_turn().await {
+            return Err(CodexErr::TurnAborted);
+        }
+        self.session.prewarm_http_with_history().await
+    }
+
     /// Whether analytics is enabled for this thread after configuration and host overrides.
     pub fn analytics_enabled(&self) -> bool {
         self.session.services.analytics_events_client.is_enabled()
