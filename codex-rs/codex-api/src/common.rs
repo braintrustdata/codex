@@ -404,6 +404,8 @@ impl Serialize for ResponsesApiTools {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct PromptCacheOptions {
     pub ttl: PromptCacheTtl,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub prewarm: bool,
 }
 
 #[derive(Debug, Serialize, Clone, PartialEq)]

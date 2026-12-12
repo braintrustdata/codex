@@ -1473,9 +1473,12 @@ impl ModelClient {
             include,
             service_tier,
             prompt_cache_key: self.prompt_cache_key(responses_metadata),
-            prompt_cache_options: prompt
-                .prompt_cache_ttl
-                .map(|ttl| codex_api::PromptCacheOptions { ttl }),
+            prompt_cache_options: prompt.prompt_cache_ttl.map(|ttl| {
+                codex_api::PromptCacheOptions {
+                    ttl,
+                    prewarm: false,
+                }
+            }),
             text,
             client_metadata: Some(client_metadata),
             access_programs: None,
@@ -2313,6 +2316,15 @@ impl ResponsesHttpExecutor<'_> {
                 responses_metadata,
                 include_internal,
             )?;
+            if matches!(
+                responses_metadata.request_kind,
+                Some(CodexResponsesRequestKind::Prewarm)
+            ) {
+                request.prompt_cache_options = Some(codex_api::PromptCacheOptions {
+                    ttl: crate::PromptCacheTtl::ThirtyMinutes,
+                    prewarm: true,
+                });
+            }
             if self.client.uses_codex_backend(client_setup.auth.as_ref()) {
                 request.request_country = responses_metadata.request_country.clone();
             }
