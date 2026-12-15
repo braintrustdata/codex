@@ -354,6 +354,10 @@ pub struct ConfigToml {
     /// Token budget applied when storing tool/function outputs in the context manager.
     pub tool_output_token_limit: Option<usize>,
 
+    /// Maximum UTF-8 bytes of a dynamic tool input schema before it is compacted.
+    /// Defaults to 5,000.
+    pub dynamic_tool_input_schema_max_bytes: Option<NonZeroUsize>,
+
     /// Maximum poll window for background terminal output (`write_stdin`), in milliseconds.
     /// Default: `300000` (5 minutes).
     pub background_terminal_max_timeout: Option<u64>,

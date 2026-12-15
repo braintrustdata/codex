@@ -197,7 +197,11 @@ pub(crate) fn build_tool_router(
             )
             .into());
         }
-        append_dynamic_tool_runtimes(dynamic_tools, &mut registry);
+        append_dynamic_tool_runtimes(
+            dynamic_tools,
+            turn_context.config.dynamic_tool_input_schema_max_bytes,
+            &mut registry,
+        );
         return assemble_tool_router(
             turn_context,
             model_info,
@@ -245,7 +249,11 @@ pub(crate) fn build_tool_router(
         extension_tool_executors(session, step_store),
         &mut registry,
     );
-    append_dynamic_tool_runtimes(dynamic_tools, &mut registry);
+    append_dynamic_tool_runtimes(
+        dynamic_tools,
+        turn_context.config.dynamic_tool_input_schema_max_bytes,
+        &mut registry,
+    );
     let hosted_specs = hosted_model_tool_specs(
         turn_context,
         model_info,
@@ -467,7 +475,11 @@ pub(crate) fn append_source_tools(
         extension_tool_executors,
         registry,
     );
-    append_dynamic_tool_runtimes(dynamic_tools, registry);
+    append_dynamic_tool_runtimes(
+        dynamic_tools,
+        turn_context.config.dynamic_tool_input_schema_max_bytes,
+        registry,
+    );
     hosted_model_tool_specs(
         turn_context,
         model_info,
@@ -2013,11 +2025,17 @@ fn add_collaboration_tools(context: &CoreToolPlanContext<'_>, registry: &mut Too
 }
 
 #[instrument(level = "trace", skip_all, fields(dynamic_tool_count = dynamic_tools.len()))]
-fn append_dynamic_tool_runtimes(dynamic_tools: &[DynamicToolSpec], registry: &mut ToolRegistry) {
+fn append_dynamic_tool_runtimes(
+    dynamic_tools: &[DynamicToolSpec],
+    schema_max_bytes: Option<usize>,
+    registry: &mut ToolRegistry,
+) {
     for spec in dynamic_tools {
         match spec {
             DynamicToolSpec::Function(tool) => {
-                let Some(handler) = DynamicToolHandler::new(tool) else {
+                let Some(handler) =
+                    DynamicToolHandler::from_parts(tool, /*namespace*/ None, schema_max_bytes)
+                else {
                     tracing::error!(
                         "Failed to convert dynamic tool {:?} to OpenAI tool",
                         tool.name
@@ -2029,7 +2047,8 @@ fn append_dynamic_tool_runtimes(dynamic_tools: &[DynamicToolSpec], registry: &mu
             DynamicToolSpec::Namespace(namespace) => {
                 for tool in &namespace.tools {
                     let DynamicToolNamespaceTool::Function(tool) = tool;
-                    let Some(handler) = DynamicToolHandler::new_in_namespace(namespace, tool)
+                    let Some(handler) =
+                        DynamicToolHandler::from_parts(tool, Some(namespace), schema_max_bytes)
                     else {
                         tracing::error!(
                             "Failed to convert dynamic tool {:?}.{:?} to OpenAI tool",
