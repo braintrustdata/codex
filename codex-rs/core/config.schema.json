@@ -8384,6 +8384,12 @@
       "description": "Legacy fallback for `tui.disable_paste_burst`. Prefer the setting under `[tui]`.",
       "type": "boolean"
     },
+    "dynamic_tool_input_schema_max_bytes": {
+      "description": "Maximum UTF-8 bytes of a dynamic tool input schema before it is compacted. Defaults to 5,000.",
+      "format": "uint",
+      "minimum": 1.0,
+      "type": "integer"
+    },
     "experimental_compact_prompt_file": {
       "$ref": "#/definitions/AbsolutePathBuf"
     },

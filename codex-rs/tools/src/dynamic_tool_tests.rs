@@ -1,4 +1,5 @@
 use super::parse_dynamic_tool;
+use super::parse_dynamic_tool_with_schema_max_bytes;
 use crate::JsonSchema;
 use crate::ToolDefinition;
 use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
@@ -67,5 +68,39 @@ fn parse_dynamic_tool_preserves_defer_loading() {
             output_schema: None,
             defer_loading: true,
         }
+    );
+}
+
+#[test]
+fn parse_dynamic_tool_compacts_only_above_the_configured_schema_budget() {
+    let tool = DynamicToolFunctionSpec {
+        name: "run_eval".to_string(),
+        description: "Run an eval".to_string(),
+        input_schema: serde_json::json!({
+            "type": "object",
+            "properties": {
+                "data": {"type": "string", "description": "x".repeat(6_000)}
+            }
+        }),
+        output_schema: None,
+        defer_loading: true,
+    };
+    let data_description = |definition: ToolDefinition| {
+        definition.input_schema.properties.expect("properties")["data"]
+            .description
+            .as_ref()
+            .map(|description| description.len())
+    };
+
+    assert_eq!(
+        data_description(parse_dynamic_tool(&tool).expect("parse dynamic tool")),
+        None
+    );
+    assert_eq!(
+        data_description(
+            parse_dynamic_tool_with_schema_max_bytes(&tool, Some(50_000))
+                .expect("parse dynamic tool")
+        ),
+        Some(6_000)
     );
 }
