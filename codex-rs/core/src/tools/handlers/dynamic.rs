@@ -46,26 +46,31 @@ pub struct DynamicToolHandler {
 }
 
 impl DynamicToolHandler {
+    #[cfg(test)]
     pub fn new(tool: &DynamicToolFunctionSpec) -> Option<Self> {
-        Self::from_parts(tool, /*namespace*/ None)
+        Self::from_parts(
+            tool, /*namespace*/ None, /*schema_max_bytes*/ None,
+        )
     }
 
+    #[cfg(test)]
     pub fn new_in_namespace(
         namespace: &DynamicToolNamespaceSpec,
         tool: &DynamicToolFunctionSpec,
     ) -> Option<Self> {
-        Self::from_parts(tool, Some(namespace))
+        Self::from_parts(tool, Some(namespace), /*schema_max_bytes*/ None)
     }
 
-    fn from_parts(
+    pub(crate) fn from_parts(
         tool: &DynamicToolFunctionSpec,
         namespace: Option<&DynamicToolNamespaceSpec>,
+        schema_max_bytes: Option<usize>,
     ) -> Option<Self> {
         let tool_name = ToolName::new(
             namespace.map(|namespace| namespace.name.clone()),
             tool.name.clone(),
         );
-        let mut output_tool = dynamic_tool_to_responses_api_tool(tool).ok()?;
+        let mut output_tool = dynamic_tool_to_responses_api_tool(tool, schema_max_bytes).ok()?;
         // Exposure controls deferral; tool search restores this marker for deferred results.
         output_tool.defer_loading = None;
         let spec = match namespace {

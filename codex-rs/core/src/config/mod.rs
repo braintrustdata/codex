@@ -1021,6 +1021,9 @@ pub struct Config {
     /// Token budget applied when storing tool/function outputs in the context manager.
     pub tool_output_token_limit: Option<usize>,
 
+    /// Maximum UTF-8 bytes of a dynamic tool input schema before it is compacted.
+    pub dynamic_tool_input_schema_max_bytes: Option<usize>,
+
     /// Whether multi-agent tools are enabled through `[agents]`.
     pub agents_enabled: bool,
 
@@ -4945,6 +4948,9 @@ impl Config {
                 })
                 .collect(),
             tool_output_token_limit: cfg.tool_output_token_limit,
+            dynamic_tool_input_schema_max_bytes: cfg
+                .dynamic_tool_input_schema_max_bytes
+                .map(NonZeroUsize::get),
             agents_enabled,
             agent_max_threads,
             agent_default_subagent_model,

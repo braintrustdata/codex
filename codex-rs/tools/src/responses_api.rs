@@ -2,9 +2,9 @@ use crate::JsonSchema;
 use crate::ToolDefinition;
 use crate::ToolName;
 use crate::ToolOutputSchema;
+use crate::dynamic_tool::parse_dynamic_tool_with_schema_max_bytes;
 use crate::mcp_tool::parse_mcp_tool_with_schema_max_bytes;
 use crate::parse_agent_plugin_mcp_tool;
-use crate::parse_dynamic_tool;
 use crate::parse_mcp_tool;
 use codex_protocol::DEFAULT_FUNCTION_NAMESPACE;
 use codex_protocol::dynamic_tools::DynamicToolFunctionSpec;
@@ -82,10 +82,11 @@ pub enum ResponsesApiNamespaceTool {
 
 pub fn dynamic_tool_to_responses_api_tool(
     tool: &DynamicToolFunctionSpec,
+    schema_max_bytes: Option<usize>,
 ) -> Result<ResponsesApiTool, serde_json::Error> {
-    Ok(tool_definition_to_responses_api_tool(parse_dynamic_tool(
-        tool,
-    )?))
+    Ok(tool_definition_to_responses_api_tool(
+        parse_dynamic_tool_with_schema_max_bytes(tool, schema_max_bytes)?,
+    ))
 }
 
 pub fn coalesce_loadable_tool_specs(

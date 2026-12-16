@@ -97,7 +97,8 @@ fn dynamic_tool_to_responses_api_tool_preserves_defer_loading() {
     };
 
     assert_eq!(
-        dynamic_tool_to_responses_api_tool(&tool).expect("convert dynamic tool"),
+        dynamic_tool_to_responses_api_tool(&tool, /*schema_max_bytes*/ None)
+            .expect("convert dynamic tool"),
         ResponsesApiTool {
             name: "lookup_order".to_string(),
             description: "Look up an order".to_string(),
